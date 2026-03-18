@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>★ 별 관측 예보</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#04050e; --surface:rgba(14,17,42,0.88);
+    --border:rgba(100,116,200,0.18); --border-act:rgba(130,150,220,0.5);
+    --pri:#dde2f5; --sec:#7a89c2; --dim:#3d4878;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--pri);font-family:'Noto Serif KR',serif;min-height:100vh;overflow-x:hidden}
+  #sf{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:44px 22px 80px}
+
+  .hdr{text-align:center;margin-bottom:28px;animation:fadeD .8s ease both}
+  .hdr-eye{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:4px;color:var(--dim);margin-bottom:8px;text-transform:uppercase}
+  .hdr h1{font-size:26px;font-weight:300;line-height:1.35}
+  .hdr h1 b{font-weight:600;color:#c5cae9}
+  .hdr-date{font-family:'Space Mono',monospace;font-size:11px;color:var(--sec);margin-top:8px}
+
+  .spots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:26px;animation:fadeU .8s .1s ease both}
+  .sBtn{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 14px 12px;cursor:pointer;transition:all .25s;text-align:left;display:flex;flex-direction:column;gap:5px;position:relative}
+  .sBtn:hover{border-color:var(--border-act);transform:translateY(-1px)}
+  .sBtn.on{border-color:var(--border-act)}
+  .sBtn .em{font-size:17px;line-height:1}
+  .sBtn .nm{font-size:13px;font-weight:600;color:#c5cae9}
+  .sBtn .rg{font-family:'Space Mono',monospace;font-size:10px;color:var(--sec)}
+  .sBtn .bx{position:absolute;top:11px;right:11px;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px}
+  .bx-ex{background:rgba(77,182,172,.18);color:#80cbc4}
+  .bx-gd{background:rgba(124,179,66,.18);color:#aed581}
+  .bx-fa{background:rgba(249,168,37,.18);color:#ffcc02}
+  .bx-po{background:rgba(198,40,40,.18);color:#ef9a9a}
+  .bx-ld{background:rgba(80,80,80,.18);color:#666}
+
+  .detail{animation:fadeU .5s ease both}
+  .bigCard{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px 22px 24px;text-align:center;margin-bottom:14px;backdrop-filter:blur(16px)}
+  .bigLbl{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2.5px;color:var(--sec);text-transform:uppercase;margin-bottom:10px}
+  .bigNum{font-family:'Space Mono',monospace;font-size:72px;font-weight:700;line-height:1;margin-bottom:6px}
+  .bigTxt{font-size:16px;font-weight:300;margin-bottom:18px}
+  .track{background:rgba(255,255,255,.07);border-radius:5px;height:6px;max-width:280px;margin:0 auto;overflow:hidden}
+  .fill{height:100%;border-radius:5px;transition:width 1.4s cubic-bezier(.16,1,.3,1);width:0}
+  .c-ex{color:#80cbc4}.f-ex{background:linear-gradient(90deg,#26a69a,#80cbc4)}
+  .c-gd{color:#aed581}.f-gd{background:linear-gradient(90deg,#689f38,#aed581)}
+  .c-fa{color:#ffcc02}.f-fa{background:linear-gradient(90deg,#f9a825,#ffcc02)}
+  .c-po{color:#ef9a9a}.f-po{background:linear-gradient(90deg,#b71c1c,#ef9a9a)}
+
+  .wxGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .wxCard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 10px;text-align:center}
+  .wxIco{font-size:17px;margin-bottom:5px}
+  .wxVal{font-family:'Space Mono',monospace;font-size:15px;font-weight:700;color:#dde2f5;margin-bottom:2px}
+  .wxLbl{font-size:10px;color:var(--sec)}
+
+  .fcCard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:14px}
+  .cTitle{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--sec);text-transform:uppercase;margin-bottom:14px}
+  .fRow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .fRow:last-child{margin-bottom:0}
+  .fIco{width:28px;height:28px;border-radius:7px;background:rgba(121,134,203,.1);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+  .fInfo{flex:1}
+  .fNm{font-size:12px;color:#c5cae9;margin-bottom:4px}
+  .fNm span{font-family:'Space Mono',monospace;font-size:10px;color:var(--sec);margin-left:6px}
+  .fTrack{background:rgba(255,255,255,.07);border-radius:3px;height:4px}
+  .fFill{height:100%;border-radius:3px;transition:width 1s ease;width:0}
+  .fSc{font-family:'Space Mono',monospace;font-size:12px;color:var(--sec);min-width:24px;text-align:right}
+
+  .advCard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:14px}
+  .advTxt{font-size:13px;line-height:1.85;color:#b0b8d8;font-weight:300}
+
+  .refreshBtn{width:100%;padding:13px;background:rgba(121,134,203,.08);border:1px solid var(--border);border-radius:11px;color:var(--sec);font-family:'Noto Serif KR',serif;font-size:13px;cursor:pointer;transition:all .2s;letter-spacing:1px}
+  .refreshBtn:hover{background:rgba(121,134,203,.18);color:var(--pri);border-color:var(--border-act)}
+  .ts{text-align:center;font-family:'Space Mono',monospace;font-size:10px;color:rgba(121,134,203,.4);margin-top:12px}
+
+  .loadBox{text-align:center;padding:52px 20px}
+  .spinner{width:34px;height:34px;border:1.5px solid rgba(121,134,203,.15);border-top-color:var(--sec);border-radius:50%;margin:0 auto 14px;animation:spin .9s linear infinite}
+  .loadMsg{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:1.5px;color:var(--sec)}
+  .errBox{background:rgba(183,28,28,.08);border:1px solid rgba(239,154,154,.15);border-radius:14px;padding:22px;text-align:center;color:#ef9a9a;font-size:13px;line-height:1.9}
+  .errCode{font-family:'Space Mono',monospace;font-size:11px;opacity:.6;margin-top:6px}
+
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes fadeD{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+  @keyframes fadeU{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  @media(max-width:480px){
+    .spots{grid-template-columns:1fr}
+    .wxGrid{grid-template-columns:repeat(2,1fr)}
+    .bigNum{font-size:58px}
+    .wrap{padding:28px 14px 60px}
+  }
+</style>
+</head>
+<body>
+<canvas id="sf"></canvas>
+<div class="wrap">
+  <header class="hdr">
+    <div class="hdr-eye">stargazing forecast</div>
+    <h1>오늘 밤,<br><b>별을 볼 수 있을까요?</b></h1>
+    <div class="hdr-date" id="hdate">—</div>
+  </header>
+  <div class="spots" id="spots"></div>
+  <div id="detail"></div>
+</div>
+
+<script>
+const API_KEY = '098040f108845237356cdb7672bb8e5b7f480a4c0a210c3b4fa10e8ffdafbc9a';
+const KMA_URL = 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst';
+
+// CORS 프록시 목록 — 순서대로 시도
+const PROXIES = [
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+  url => `https://cors-anywhere.herokuapp.com/${url}`,
+];
+
+const SPOTS = [
+  { id:0, name:'만뢰산',        region:'충청북도 진천', emoji:'⛰️', nx:68, ny:100 },
+  { id:1, name:'여래미 저수지', region:'충청남도 예산', emoji:'🌊', nx:55, ny:93  },
+  { id:2, name:'타임캡슐공원',  region:'강원도 정선',   emoji:'🏔️', nx:85, ny:100 },
+  { id:3, name:'큰사람마을',    region:'경상북도 문경', emoji:'🏡', nx:78, ny:90  },
+  { id:4, name:'정산저수지',    region:'강원도 원주',   emoji:'🌲', nx:76, ny:107 },
+];
+
+let sel = 0, cache = {};
+
+/* 발표시각 */
+function getBaseDatetime() {
+  const now = new Date();
+  const hhmm = now.getHours() * 100 + now.getMinutes();
+  const times = [2300,2000,1700,1400,1100,800,500,200];
+  let base = '2300', d = new Date(now);
+  const found = times.find(t => hhmm >= t + 10);
+  if (found !== undefined) {
+    base = String(found).padStart(4,'0');
+  } else {
+    d.setDate(d.getDate() - 1);
+    base = '2300';
+  }
+  const pad = n => String(n).padStart(2,'0');
+  return { baseDate:`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`, baseTime:base };
+}
+
+function dateStr(offset=0) {
+  const d = new Date(); d.setDate(d.getDate()+offset);
+  const pad = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+}
+
+/* API 호출 — 프록시 순차 시도 */
+async function fetchKMA(nx, ny) {
+  const { baseDate, baseTime } = getBaseDatetime();
+  const targetUrl = `${KMA_URL}?serviceKey=${API_KEY}&pageNo=1&numOfRows=300&dataType=JSON`
+                  + `&base_date=${baseDate}&base_time=${baseTime}&nx=${nx}&ny=${ny}`;
+
+  let lastErr = '';
+
+  for (let i = 0; i < PROXIES.length; i++) {
+    try {
+      const proxyUrl = PROXIES[i](targetUrl);
+      const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
+
+      let text = await res.text();
+
+      // allorigins 는 {contents:"..."} 형태로 감싸서 옴
+      if (proxyUrl.includes('allorigins')) {
+        const wrap = JSON.parse(text);
+        text = wrap.contents;
+      }
+
+      // XML 오류 체크
+      if (text.includes('<OpenAPI_ServiceResponse>')) {
+        const m = text.match(/<errMsg>(.*?)<\/errMsg>/);
+        throw new Error(m ? m[1] : '인증 오류');
+      }
+
+      const json = JSON.parse(text);
+      const rc = json?.response?.header?.resultCode;
+      if (rc !== '00') throw new Error(`API ${rc}: ${json?.response?.header?.resultMsg}`);
+
+      const items = json?.response?.body?.items?.item;
+      if (!items?.length) throw new Error('예보 데이터 없음');
+      return items;
+
+    } catch(e) {
+      lastErr = e.message;
+      // 인증 오류면 프록시 바꿔도 소용없으므로 즉시 중단
+      if (e.message.includes('인증') || e.message.includes('API')) throw e;
+    }
+  }
+  throw new Error('네트워크 연결 실패: ' + lastErr);
+}
+
+/* 야간 날씨 파싱 (21시~다음날 03시) */
+function parseNight(items) {
+  const today = dateStr(0), tmr = dateStr(1);
+  const ni = items.filter(it =>
+    (it.fcstDate===today && ['2100','2200','2300'].includes(it.fcstTime)) ||
+    (it.fcstDate===tmr   && ['0000','0100','0200','0300'].includes(it.fcstTime))
+  );
+  const collect = cat => ni.filter(i=>i.category===cat).map(i=>Number(i.fcstValue));
+  const avg = arr => arr.length ? Math.round(arr.reduce((a,b)=>a+b,0)/arr.length) : null;
+  const avgF = arr => arr.length ? Math.round(arr.reduce((a,b)=>a+b,0)/arr.length*10)/10 : null;
+  const mode = arr => {
+    if (!arr.length) return null;
+    const c={}; arr.forEach(v=>c[v]=(c[v]||0)+1);
+    return Number(Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]);
+  };
+  const sky=mode(collect('SKY')), pty=mode(collect('PTY'));
+  return {
+    temp:avg(collect('TMP')), hum:avg(collect('REH')),
+    wind:avgF(collect('WSD')), sky, pty,
+    desc:skyLabel(sky,pty), cloud:skyCloud(sky,pty)
+  };
+}
+
+function skyLabel(sky,pty) {
+  if(pty===1||pty===2)return'비'; if(pty===3)return'눈'; if(pty===4)return'소나기';
+  if(sky===1)return'맑음'; if(sky===3)return'구름많음'; if(sky===4)return'흐림';
+  return'—';
+}
+function skyCloud(sky,pty) {
+  if(pty&&pty>0)return 95; if(sky===1)return 5; if(sky===3)return 55; if(sky===4)return 88; return 50;
+}
+
+/* 점수 */
+function calcScore(w) {
+  const cS=Math.max(0,100-w.cloud*1.15);
+  const hS=w.hum===null?50:w.hum<50?100:w.hum<65?85:w.hum<80?55:20;
+  const wS=w.wind===null?70:w.wind<2?100:w.wind<4?85:w.wind<8?60:30;
+  const pS=(!w.pty||w.pty===0)?100:5;
+  const total=Math.round(cS*.45+hS*.20+wS*.15+pS*.20);
+  return { total, factors:[
+    {name:'구름 덮임',icon:'☁️', score:Math.round(cS),value:`${w.cloud}%`},
+    {name:'습도',     icon:'💧',score:Math.round(hS),value:w.hum!==null?`${w.hum}%`:'—'},
+    {name:'바람',     icon:'💨',score:Math.round(wS),value:w.wind!==null?`${w.wind} m/s`:'—'},
+    {name:'강수 여부',icon:'🌧️',score:Math.round(pS),value:w.desc},
+  ]};
+}
+
+function info(s){return s>=80?{lbl:'최상의 관측 조건',cls:'ex'}:s>=60?{lbl:'관측 가능',cls:'gd'}:s>=40?{lbl:'부분 관측 가능',cls:'fa'}:{lbl:'관측 어려움',cls:'po'}}
+function fcol(s){return s>=70?'#4db6ac':s>=50?'#aed581':s>=30?'#ffcc02':'#ef9a9a'}
+
+function advice(score,name,w){
+  if(score>=80)return`${name}의 오늘 밤은 최상의 관측 조건입니다. 구름이 거의 없고 습도(${w.hum}%)도 낮아 대기가 매우 투명합니다. 은하수와 딥스카이 천체에 도전해 볼 수 있는 특별한 밤입니다. 성도와 망원경을 꼭 챙기세요.`;
+  if(score>=60)return`${name}은 오늘 밤 꽤 좋은 관측지입니다. 달과 밝은 행성, 주요 별자리는 충분히 볼 수 있습니다. 구름 변화에 주의하며 맑은 창을 활용해 보세요.`;
+  if(score>=40)return`오늘 ${name}의 하늘은 아쉽지만 완전히 포기하긴 이릅니다. 구름 사이로 달이나 밝은 행성을 짧게 볼 기회가 있을 수 있습니다.`;
+  return`오늘 밤 ${name}은 관측 조건이 좋지 않습니다 (${w.desc}). 멀리까지 이동하는 장소인 만큼 다음 맑은 날을 기약하고, 오늘은 장비 점검이나 성도 공부 시간으로 삼아 보세요.`;
+}
+
+/* 별하늘 */
+(()=>{
+  const cvs=document.getElementById('sf'),ctx=cvs.getContext('2d');
+  const rs=()=>{cvs.width=window.innerWidth;cvs.height=window.innerHeight};
+  rs();window.addEventListener('resize',rs);
+  const stars=Array.from({length:220},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.5+.2,op:Math.random()*.65+.1,sp:Math.random()*.004+.001,ph:Math.random()*Math.PI*2}));
+  let f=0;
+  (function loop(){f++;ctx.clearRect(0,0,cvs.width,cvs.height);ctx.fillStyle='#04050e';ctx.fillRect(0,0,cvs.width,cvs.height);
+    stars.forEach(s=>{const tw=.45+.55*Math.sin(f*s.sp*12+s.ph);ctx.beginPath();ctx.arc(s.x*cvs.width,s.y*cvs.height,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(197,202,233,${(s.op*tw).toFixed(3)})`;ctx.fill();});
+    requestAnimationFrame(loop);})();
+})();
+
+document.getElementById('hdate').textContent=new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+
+/* UI */
+function renderNav(){
+  document.getElementById('spots').innerHTML=SPOTS.map(s=>{
+    const w=cache[s.id];
+    let badge=`<span class="bx bx-ld">···</span>`;
+    if(w){const{total}=calcScore(w),cls=total>=80?'ex':total>=60?'gd':total>=40?'fa':'po';badge=`<span class="bx bx-${cls}">${total}점</span>`;}
+    return`<button class="sBtn ${sel===s.id?'on':''}" onclick="pick(${s.id})"><span class="em">${s.emoji}</span><span class="nm">${s.name}</span><span class="rg">${s.region}</span>${badge}</button>`;
+  }).join('');
+}
+
+function showLoad(name){document.getElementById('detail').innerHTML=`<div class="loadBox"><div class="spinner"></div><div class="loadMsg">${name} 날씨 불러오는 중...</div></div>`;}
+
+function showErr(id,msg){
+  document.getElementById('detail').innerHTML=`
+    <div class="errBox">날씨 정보를 불러올 수 없습니다.
+      <div class="errCode">${msg}</div><br>
+      <button class="refreshBtn" onclick="loadSpot(${id},true)">↻ 다시 시도</button>
+    </div>`;
+}
+
+function renderDetail(spot,w){
+  const{total,factors}=calcScore(w),{lbl,cls}=info(total);
+  const ts=new Date().toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  document.getElementById('detail').innerHTML=`
+    <div class="detail">
+      <div class="bigCard">
+        <div class="bigLbl">${spot.name} · 오늘 밤 별 관측 지수</div>
+        <div class="bigNum c-${cls}" id="bnum">0</div>
+        <div class="bigTxt c-${cls}">${lbl}</div>
+        <div class="track"><div class="fill f-${cls}" id="bfill"></div></div>
+      </div>
+      <div class="wxGrid">
+        <div class="wxCard"><div class="wxIco">🌡️</div><div class="wxVal">${w.temp!==null?w.temp+'°C':'—'}</div><div class="wxLbl">야간 기온</div></div>
+        <div class="wxCard"><div class="wxIco">☁️</div><div class="wxVal">${w.desc}</div><div class="wxLbl">하늘 상태</div></div>
+        <div class="wxCard"><div class="wxIco">💧</div><div class="wxVal">${w.hum!==null?w.hum+'%':'—'}</div><div class="wxLbl">습도</div></div>
+        <div class="wxCard"><div class="wxIco">💨</div><div class="wxVal">${w.wind!==null?w.wind:'—'}</div><div class="wxLbl">바람 m/s</div></div>
+      </div>
+      <div class="fcCard">
+        <div class="cTitle">관측 조건 상세 분석</div>
+        ${factors.map(f=>`<div class="fRow"><div class="fIco">${f.icon}</div><div class="fInfo"><div class="fNm">${f.name}<span>${f.value}</span></div><div class="fTrack"><div class="fFill" style="width:${f.score}%;background:${fcol(f.score)}"></div></div></div><div class="fSc">${f.score}</div></div>`).join('')}
+      </div>
+      <div class="advCard">
+        <div class="cTitle">관측 조언</div>
+        <div class="advTxt">${advice(total,spot.name,w)}</div>
+      </div>
+      <button class="refreshBtn" onclick="loadSpot(${spot.id},true)">↻ 날씨 새로고침</button>
+      <div class="ts">기상청 단기예보 · ${ts} · 야간(21시~03시) 평균</div>
+    </div>`;
+  let n=0;const iv=setInterval(()=>{n=Math.min(n+2,total);const el=document.getElementById('bnum'),bar=document.getElementById('bfill');if(el)el.textContent=n;if(bar)bar.style.width=n+'%';if(n>=total)clearInterval(iv);},18);
+}
+
+async function loadSpot(id,show){
+  const spot=SPOTS[id];
+  if(show)showLoad(spot.name);
+  try{
+    const items=await fetchKMA(spot.nx,spot.ny);
+    const w=parseNight(items);
+    cache[id]=w;
+    renderNav();
+    if(sel===id)renderDetail(spot,w);
+  }catch(e){
+    console.error(spot.name,e);
+    if(sel===id)showErr(id,e.message);
+  }
+}
+
+function pick(id){sel=id;renderNav();cache[id]?renderDetail(SPOTS[id],cache[id]):loadSpot(id,true);}
+
+renderNav();
+showLoad(SPOTS[0].name);
+SPOTS.forEach(s=>loadSpot(s.id,s.id===0));
+</script>
+</body>
+</html>
